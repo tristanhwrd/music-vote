@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beat the Vote — Music Genre Poll</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* ── Reset & Variables ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0a0f;
+      --surface:  #111118;
+      --border:   rgba(255,255,255,0.07);
+      --text:     #f0f0f0;
+      --muted:    #6b6b80;
+      --accent:   #ff3c5f;
+      --gold:     #ffd166;
+      --radius:   14px;
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body:    'DM Sans', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Noise texture overlay ─────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── Layout ────────────────────────────────────────────────────── */
+    .wrapper {
+      position: relative; z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ── Header ────────────────────────────────────────────────────── */
+    header {
+      padding: 60px 0 20px;
+      text-align: center;
+    }
+
+    .header-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(255,60,95,0.1);
+      border: 1px solid rgba(255,60,95,0.25);
+      padding: 5px 14px;
+      border-radius: 99px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(64px, 10vw, 120px);
+      line-height: 0.9;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #fff 40%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: var(--muted);
+      font-weight: 300;
+      margin-bottom: 8px;
+    }
+
+    /* ── Stats bar ─────────────────────────────────────────────────── */
+    .stats-bar {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      margin: 32px 0 48px;
+      padding: 18px 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: fit-content;
+      margin-left: auto; margin-right: auto;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-family: var(--font-display);
+      font-size: 32px;
+      letter-spacing: 1px;
+      color: var(--gold);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── Alert banner ──────────────────────────────────────────────── */
+    #vote-alert {
+      display: none;
+      position: fixed;
+      top: 24px; left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px 28px;
+      border-radius: 99px;
+      z-index: 999;
+      box-shadow: 0 8px 32px rgba(255,60,95,0.4);
+      animation: fadeInOut 2.5s ease forwards;
+    }
+
+    @keyframes fadeInOut {
+      0%   { opacity: 0; top: 16px; }
+      12%  { opacity: 1; top: 24px; }
+      75%  { opacity: 1; top: 24px; }
+      100% { opacity: 0; top: 16px; }
+    }
+
+    /* ── Genre Grid ────────────────────────────────────────────────── */
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    /* ── Genre Card ────────────────────────────────────────────────── */
+    .card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--card-color, transparent);
+      opacity: 0;
+      transition: opacity 0.25s;
+      border-radius: inherit;
+    }
+
+    .card:hover {
+      border-color: var(--card-color, var(--accent));
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    }
+
+    .card:hover::before { opacity: 0.07; }
+
+    .card:active { transform: scale(0.98); }
+
+    .card.voted {
+      border-color: var(--card-color, var(--accent));
+      box-shadow: 0 0 0 1px var(--card-color, var(--accent)),
+                  0 8px 32px rgba(0,0,0,0.3);
+    }
+
+    .card.voted::before { opacity: 0.1; }
+
+    /* card top row */
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .card-emoji {
+      font-size: 36px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .card-name {
+      font-family: var(--font-display);
+      font-size: 28px;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+
+    .card-rank {
+      margin-left: auto;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .card-rank.top { color: var(--gold); }
+
+    /* progress bar */
+    .progress-wrap {
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--card-color, var(--accent));
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* card bottom row */
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .vote-count {
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: 1px;
+      color: var(--text);
+    }
+
+    .vote-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .vote-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .vote-btn:hover {
+      background: var(--card-color, var(--accent));
+      border-color: transparent;
+      transform: scale(1.04);
+    }
+
+    .vote-btn.voted-btn {
+      background: var(--card-color, var(--accent));
+      border-color: transparent;
+    }
+
+    /* ── Leaderboard ───────────────────────────────────────────────── */
+    .leader-section {
+      margin-top: 60px;
+    }
+
+    .leader-title {
+      font-family: var(--font-display);
+      font-size: 42px;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+    }
+
+    .leader-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .leader-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      transition: border-color 0.2s;
+    }
+
+    .leader-item:first-child {
+      border-color: var(--gold);
+      background: rgba(255,209,102,0.05);
+    }
+
+    .leader-pos {
+      font-family: var(--font-display);
+      font-size: 22px;
+      min-width: 32px;
+      color: var(--muted);
+    }
+
+    .leader-item:first-child .leader-pos { color: var(--gold); }
+
+    .leader-emoji { font-size: 24px; }
+
+    .leader-name {
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .leader-pct {
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: var(--muted);
+    }
+
+    .leader-votes {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: right;
+      min-width: 70px;
+    }
+
+    /* ── Loading ───────────────────────────────────────────────────── */
+    #loading {
+      text-align: center;
+      padding: 80px;
+      font-size: 14px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error ─────────────────────────────────────────────────────── */
+    #error-msg {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: var(--accent);
+      font-size: 15px;
+    }
+
+    /* ── Footer ────────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 40px 0 20px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    /* ── Responsive ────────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .stats-bar { flex-direction: column; gap: 16px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <div class="header-tag">🎵 Live Poll</div>
+    <h1>Beat the Vote</h1>
+    <p class="subtitle">Cast your vote for the greatest genre of all time</p>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="stat-value" id="total-votes">—</div>
+      <div class="stat-label">Total Votes</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="genre-count">—</div>
+      <div class="stat-label">Genres</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="leader-name">—</div>
+      <div class="stat-label">Leading Genre</div>
+    </div>
+  </div>
+
+  <!-- Vote alert banner -->
+  <div id="vote-alert"></div>
+
+  <!-- Loading -->
+  <div id="loading">
+    <div class="spinner"></div>
+    Loading genres…
+  </div>
+
+  <!-- Error -->
+  <div id="error-msg">
+    ⚠️ Could not connect to the server. Make sure the backend is running.
+  </div>
+
+  <!-- Main content (hidden until loaded) -->
+  <div id="main-content" style="display:none;">
+
+    <p class="section-label">Choose your genre</p>
+    <div class="grid" id="genre-grid"></div>
+
+    <!-- Leaderboard -->
+    <div class="leader-section">
+      <div class="leader-title">🏆 Leaderboard</div>
+      <ul class="leader-list" id="leader-list"></ul>
+    </div>
+
+  </div>
+
+</div>
+
+<footer>Beat the Vote &mdash; Powered by Node.js, Express &amp; MongoDB</footer>
+
+<script>
+  // ── Config ──────────────────────────────────────────────────────────────────
+  const API = '';  // same origin; update to e.g. 'http://localhost:3000' if separate
+
+  // Track which genre the user voted for (per session)
+  let userVote = sessionStorage.getItem('userVote') || null;
+  let genresData = [];
+
+  // ── Fetch & Render ──────────────────────────────────────────────────────────
+  async function loadGenres() {
+    try {
+      const res = await fetch(`${API}/api/genres`);
+      if (!res.ok) throw new Error('Server error');
+      genresData = await res.json();
+      render(genresData);
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('main-content').style.display = 'block';
+    } catch (e) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('error-msg').style.display = 'block';
+    }
+  }
+
+  function render(genres) {
+    const total = genres.reduce((s, g) => s + g.votes, 0);
+
+    // Stats bar
+    document.getElementById('total-votes').textContent = total.toLocaleString();
+    document.getElementById('genre-count').textContent = genres.length;
+    document.getElementById('leader-name').textContent =
+      total > 0 ? genres[0].genre.split(' ')[0] : 'TBD';
+
+    // Genre grid (sorted by votes desc already from API)
+    const grid = document.getElementById('genre-grid');
+    grid.innerHTML = '';
+    genres.forEach((g, idx) => {
+      const pct = total > 0 ? ((g.votes / total) * 100).toFixed(1) : 0;
+      const isVoted = userVote === g._id;
+      const card = document.createElement('div');
+      card.className = 'card' + (isVoted ? ' voted' : '');
+      card.style.setProperty('--card-color', g.color);
+      card.dataset.id = g._id;
+      card.innerHTML = `
+        <div class="card-top">
+          <span class="card-emoji">${g.emoji}</span>
+          <span class="card-name">${g.genre}</span>
+          <span class="card-rank ${idx < 3 ? 'top' : ''}">#${idx + 1}</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar" data-pct="${pct}" style="width:0%"></div>
+        </div>
+        <div class="card-bottom">
+          <div>
+            <span class="vote-count">${g.votes.toLocaleString()}</span>
+            <span class="vote-label">votes · ${pct}%</span>
+          </div>
+          <button class="vote-btn ${isVoted ? 'voted-btn' : ''}" onclick="vote('${g._id}', event)">
+            ${isVoted ? '✓ Voted' : '＋ Vote'}
+          </button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    // Animate progress bars
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.progress-bar').forEach(bar => {
+        bar.style.width = bar.dataset.pct + '%';
+      });
+    });
+
+    // Leaderboard
+    const list = document.getElementById('leader-list');
+    list.innerHTML = '';
+    [...genres]
+      .sort((a, b) => b.votes - a.votes)
+      .slice(0, 5)
+      .forEach((g, idx) => {
+        const pct = total > 0 ? ((g.votes / total) * 100).toFixed(1) : 0;
+        const li = document.createElement('li');
+        li.className = 'leader-item';
+        li.innerHTML = `
+          <span class="leader-pos">${idx + 1}</span>
+          <span class="leader-emoji">${g.emoji}</span>
+          <span class="leader-name">${g.genre}</span>
+          <span class="leader-pct">${pct}%</span>
+          <span class="leader-votes">${g.votes.toLocaleString()} votes</span>
+        `;
+        list.appendChild(li);
+      });
+  }
+
+  // ── Vote ────────────────────────────────────────────────────────────────────
+  async function vote(id, e) {
+    e.stopPropagation();
+    if (userVote) {
+      showAlert('You already voted this session!');
+      return;
+    }
+    try {
+      const res = await fetch(`${API}/api/vote/${id}`, { method: 'POST' });
+      if (!res.ok) throw new Error();
+      userVote = id;
+      sessionStorage.setItem('userVote', id);
+      // Reload fresh data
+      const all = await fetch(`${API}/api/genres`).then(r => r.json());
+      genresData = all;
+      render(all);
+      const voted = all.find(g => g._id === id);
+      showAlert(`🎵 Voted for ${voted?.genre}!`);
+    } catch {
+      showAlert('Vote failed — try again.');
+    }
+  }
+
+  // ── Alert ───────────────────────────────────────────────────────────────────
+  function showAlert(msg) {
+    const el = document.getElementById('vote-alert');
+    el.textContent = msg;
+    el.style.display = 'block';
+    el.style.animation = 'none';
+    requestAnimationFrame(() => {
+      el.style.animation = 'fadeInOut 2.5s ease forwards';
+    });
+    setTimeout(() => { el.style.display = 'none'; }, 2600);
+  }
+
+  // ── Boot ────────────────────────────────────────────────────────────────────
+  loadGenres();
+
+  // Auto-refresh every 15 seconds
+  setInterval(async () => {
+    try {
+      const res = await fetch(`${API}/api/genres`);
+      if (res.ok) {
+        genresData = await res.json();
+        render(genresData);
+      }
+    } catch {}
+  }, 15000);
+</script>
+</body>
+</html>
